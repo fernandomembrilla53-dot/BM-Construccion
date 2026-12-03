@@ -1,5 +1,5 @@
 /* BM Construcción · offline v3 */
-const CACHE="bm-construccion-v3.0.0";
+const CACHE="bm-construccion-v3.0.1";
 const CORE=["./","./index.html","./styles.css","./app.js","./calculations.js","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png","./privacidad.html","./terminos.html","./fuentes.html"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));

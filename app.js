@@ -120,14 +120,14 @@
     if(list.children.length>=100){showToast("Máximo 100 paredes por cálculo.");return;}
     var row=make("div","wall-row");var label=make("label","", "Pared "+(list.children.length+1));
     var input=make("input");input.className="wall-input";input.type="text";input.inputMode="decimal";input.value=value===undefined?"":String(value);input.setAttribute("aria-label","Largo de pared en metros");label.appendChild(input);
-    var remove=make("button","wall-remove","×");remove.type="button";remove.setAttribute("aria-label","Quitar pared");remove.addEventListener("click",function(){if(list.children.length>1){row.remove();numberWalls();}});
+    var remove=make("button","wall-remove","×");remove.type="button";remove.setAttribute("aria-label","Quitar pared");remove.addEventListener("click",function(){if(list.children.length>1){row.remove();numberWalls();markResultDirty();}});
     row.appendChild(label);row.appendChild(remove);list.appendChild(row);
   }
   function numberWalls() {Array.prototype.forEach.call(document.querySelectorAll(".wall-row label"),function(l,i){l.firstChild.textContent="Pared "+(i+1);});}
   function wallInput(){
     var fs=make("fieldset","wall-fieldset");var legend=make("legend","","Largos de paredes (metros)");fs.appendChild(legend);
     var div=make("div","wall-list");div.id="wall-list";fs.appendChild(div);
-    var add=make("button","add-wall","+ Agregar pared");add.type="button";add.addEventListener("click",function(){addWall("");});fs.appendChild(add);
+    var add=make("button","add-wall","+ Agregar pared");add.type="button";add.addEventListener("click",function(){addWall("");markResultDirty();});fs.appendChild(add);
     return fs;
   }
   function selectTool(id){
@@ -155,7 +155,24 @@
     if(location.hash!==("#"+id))history.replaceState(null,"","#"+id);
     if(window.matchMedia("(max-width: 780px)").matches) $("workspace").scrollIntoView({behavior:"smooth",block:"start"});
   }
-  function renderEmpty(){var results=$("results");results.replaceChildren();var empty=make("div","empty-result");empty.appendChild(make("div","empty-figure","BM / OBRA"));empty.appendChild(make("h3","","Listo para calcular"));empty.appendChild(make("p","","Completá las medidas y calculá."));results.appendChild(empty);}
+  function renderEmpty(needsRecalc){
+    var results=$("results");results.replaceChildren();
+    var empty=make("div","empty-result");
+    if(needsRecalc)empty.setAttribute("role","status");
+    empty.appendChild(make("div","empty-figure","BM / OBRA"));
+    empty.appendChild(make("h3","",needsRecalc?"Volvé a calcular":"Listo para calcular"));
+    empty.appendChild(make("p","",needsRecalc?"Cambiaste los datos. Calculá de nuevo para ver y guardar el resultado actualizado.":"Completá las medidas y calculá."));
+    results.appendChild(empty);
+  }
+  function markResultDirty(){
+    $("calc-error").hidden=true;
+    if(!state.last)return;
+    state.last=null;
+    $("save-result").disabled=true;
+    $("copy-result").disabled=true;
+    $("print-result").disabled=true;
+    renderEmpty(true);
+  }
   function valuesFromForm(){
     var o={};
     Array.prototype.forEach.call(document.querySelectorAll("#tool-fields [data-name]"),function(el){o[el.dataset.name]=el.value;});
@@ -271,6 +288,8 @@
     $("project-name").value=state.project;
     $("project-name").addEventListener("change",function(){state.project=projectName();this.value=state.project;try{localStorage.setItem(PROJECT_KEY,state.project);}catch(e){}renderRecords();});
     $("search-tools").addEventListener("input",function(){renderTools(this.value.trim());});
+    $("tool-fields").addEventListener("input",markResultDirty);
+    $("tool-fields").addEventListener("change",markResultDirty);
     $("calc-form").addEventListener("submit",function(e){e.preventDefault();runCalc(false);});
     $("reset-tool").addEventListener("click",function(){selectTool(state.tool);});
     $("save-result").addEventListener("click",saveResult);
