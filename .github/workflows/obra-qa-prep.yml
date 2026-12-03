@@ -1,0 +1,26 @@
+name: BM Construcción · verificación aislada de navegador
+on:
+  push:
+    branches:
+      - prep/obra-resultados-vigentes-20261203
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Probar cálculos y aplicación real en Chromium
+        run: |
+          set -eu
+          node --test tests/calculations.test.js
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/bm-construccion.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node tests/ui-smoke.cjs
