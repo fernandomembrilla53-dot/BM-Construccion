@@ -51,8 +51,9 @@ const base="http://127.0.0.1:8765/";
  await mobile.screenshot({path:path.join(output,"04-hierro-movil.png")});
  const dims=await mobile.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:window.innerWidth}));
  assert.ok(dims.scroll <= dims.width+2,"Desborde horizontal: "+JSON.stringify(dims));
- const canOffline=await mobile.evaluate(async()=>{if(!("serviceWorker" in navigator))return false;await navigator.serviceWorker.ready;return true;});
- assert.ok(canOffline,"Falta registrar el service worker");
+ assert.equal(await mobile.evaluate(() => "serviceWorker" in navigator), true, "Falta soporte para service worker");
+ // `ready` no asegura que esta página ya esté controlada por el worker.
+ await mobile.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
  await mobile.context().setOffline(true);
  await mobile.reload({waitUntil:"domcontentloaded"});
  await mobile.locator("#tool-title").waitFor();
