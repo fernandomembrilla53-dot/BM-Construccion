@@ -18,6 +18,7 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   url.search = "";
+  url.hash = ""; // Los accesos a calculadoras usan hashes como #hierro.
   if (!SUPPORTED.has(url.href)) return;
   event.respondWith((async () => {
     try {
